@@ -1,5 +1,7 @@
 'use client';
 
+import { CATEGORY_COLOR_MAP } from '../lib/categories';
+
 interface Transaction {
   id: string;
   title: string;
@@ -13,15 +15,7 @@ interface CategoryChartProps {
   transactions: Transaction[];
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Geral: 'bg-slate-500',
-  Alimentação: 'bg-amber-500',
-  Transporte: 'bg-blue-500',
-  Lazer: 'bg-purple-500',
-  Trabalho: 'bg-emerald-500',
-  Contas: 'bg-rose-500',
-  Poupança: 'bg-teal-500',
-};
+const CATEGORY_COLORS: Record<string, string> = CATEGORY_COLOR_MAP;
 
 export default function CategoryChart({ transactions }: CategoryChartProps) {
   const expenseTransactions = transactions.filter((t) => t.type === 'expense');

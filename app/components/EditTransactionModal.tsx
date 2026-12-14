@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import AppleEmoji from './AppleEmoji';
 import { AccountItem } from './ManageAccountsModal';
+import { CATEGORY_NAMES } from '../lib/categories';
 
 interface Transaction {
   id: string;
@@ -23,18 +24,7 @@ interface EditTransactionModalProps {
   onSuccess: () => void;
 }
 
-const CATEGORIES = [
-  'Geral',
-  'Alimentação',
-  'Transporte',
-  'Lazer',
-  'Trabalho',
-  'Contas',
-  'Saúde',
-  'Educação',
-  'Investimentos',
-  'Outros',
-];
+const CATEGORIES = CATEGORY_NAMES;
 
 export default function EditTransactionModal({
   transaction,

@@ -16,6 +16,9 @@ import ConfirmModal from './components/ConfirmModal';
 import AppleEmoji from './components/AppleEmoji';
 import ResetPasswordModal from './components/ResetPasswordModal';
 import ManageAccountsModal, { AccountItem } from './components/ManageAccountsModal';
+import { ALL_CATEGORIES, EXPENSE_PILLARS } from './lib/categories';
+import { exportTransactionsToXlsx } from './lib/exportSpreadsheet';
+import { FileSpreadsheet } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -968,6 +971,58 @@ export default function Home() {
                         </div>
                       </div>
                     )}
+
+                    {/* 5 Pilares de Despesas */}
+                    <div className="pt-2 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                          <AppleEmoji emoji="📊" size={14} />
+                          <span>Pilares de Organização Financeira</span>
+                        </span>
+                        {filterCategory !== 'all' && (
+                          <button
+                            onClick={() => setFilterCategory('all')}
+                            className="text-[11px] font-semibold text-[var(--accent)] hover:underline"
+                          >
+                            Limpar filtro ({filterCategory})
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        {EXPENSE_PILLARS.map((pillar) => {
+                          const pillarTotal = transactions
+                            .filter((t) => t.type === 'expense' && t.category === pillar.name)
+                            .reduce((acc, t) => acc + Number(t.amount), 0);
+                          const isSelected = filterCategory === pillar.name;
+                          return (
+                            <button
+                              key={pillar.name}
+                              type="button"
+                              onClick={() => setFilterCategory(isSelected ? 'all' : pillar.name)}
+                              title={pillar.description}
+                              className={`text-left p-3 rounded-2xl border transition-all ${
+                                isSelected
+                                  ? 'border-[var(--accent)] bg-[var(--accent)]/10 shadow-sm'
+                                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)]/60 hover:border-[var(--accent)]/50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5 truncate">
+                                  <AppleEmoji emoji={pillar.emoji} size={14} />
+                                  <span className="truncate">{pillar.name}</span>
+                                </span>
+                              </div>
+                              <p className="text-sm font-extrabold text-[var(--text-main)] tabular-nums">
+                                {pillarTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                              </p>
+                              <p className="text-[10px] text-[var(--text-muted)] line-clamp-2 mt-1 leading-tight">
+                                {pillar.description}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </section>
 
                   {/* Caixinhas com Minimização */}
@@ -1211,14 +1266,31 @@ export default function Home() {
                               className="px-3 py-2 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none select-text"
                             >
                               <option value="all">Categorias</option>
-                              <option value="Geral">Geral</option>
-                              <option value="Caixinhas">Caixinhas</option>
-                              <option value="Alimentação">Alimentação</option>
-                              <option value="Transporte">Transporte</option>
-                              <option value="Lazer">Lazer</option>
-                              <option value="Trabalho">Trabalho</option>
-                              <option value="Contas">Contas</option>
+                              {ALL_CATEGORIES.map((cat) => (
+                                <option key={cat.name} value={cat.name}>
+                                  {cat.name}
+                                </option>
+                              ))}
                             </select>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                exportTransactionsToXlsx({
+                                  transactions: filteredTransactions,
+                                  accounts,
+                                  filterLabel:
+                                    filterCategory === 'all'
+                                      ? 'Todas as categorias'
+                                      : `Categoria: ${filterCategory}`,
+                                })
+                              }
+                              title="Exportar planilha profissional (.xlsx)"
+                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition-all"
+                            >
+                              <FileSpreadsheet className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Exportar Planilha</span>
+                            </button>
                           </div>
                         </div>
 
