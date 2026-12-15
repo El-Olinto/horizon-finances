@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horizon Finances — Apresentação Tema Rosa (Vintage Cute)</title>
+  <style>
+    :root {
+      --bg-page: #FFF8F0;
+      --bg-surface: #FFFFFF;
+      --bg-card: #FFF1F4;
+      --border-subtle: #F9A8D4;
+      --border-strong: #FDA4AF;
+      --text-main: #702641;
+      --text-muted: #A3657D;
+      --accent: #FB7185;
+      --accent-dark: #E11D48;
+      --emerald: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(#FBCFE8 1.5px, transparent 1.5px),
+        radial-gradient(#FDE8E8 1.5px, #FFF8F0 1.5px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 3px solid var(--border-strong);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 16px;
+      color: var(--text-main);
+    }
+
+    .badge-theme {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      color: var(--accent-dark);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+    .progress-bar {
+      position: fixed;
+      top: 57px;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #FB7185, #F472B6);
+      transition: width 0.3s ease;
+      z-index: 51;
+    }
+
+    main.deck {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 88px 24px 40px;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1040px;
+      background: var(--bg-surface);
+      border: 3px solid #FBCFE8;
+      border-radius: 32px;
+      padding: 44px 48px;
+      box-shadow: 0 20px 50px rgba(251, 113, 133, 0.14);
+      animation: fadeSlide 0.35s ease;
+    }
+
+    .slide.active { display: block; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-dark);
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    h2 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      max-width: 760px;
+      margin-bottom: 28px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid #FBCFE8;
+      border-radius: 22px;
+      padding: 20px;
+    }
+
+    .card-emoji { font-size: 24px; margin-bottom: 8px; display: block; }
+    .card h3 { font-size: 15px; font-weight: 900; margin-bottom: 6px; color: var(--text-main); }
+    .card p { font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+    .highlight-box {
+      background: linear-gradient(135deg, #FFF1F4 0%, #FFE4E6 100%);
+      border: 2px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 20px 24px;
+      margin-top: 20px;
+    }
+
+    .stat-big {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .cta-box {
+      text-align: center;
+      padding: 28px;
+      background: linear-gradient(135deg, #FFF1F4 0%, #FCE7F3 100%);
+      border: 2px solid var(--accent);
+      border-radius: 26px;
+      margin-top: 20px;
+    }
+
+    .cta-link {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 14px;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(251, 113, 133, 0.35);
+    }
+
+    .footer-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 2px dashed #FBCFE8;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    @media print {
+      .topbar, .progress-bar, .footer-nav { display: none !important; }
+      body { background: #FFF8F0 !important; }
+      main.deck { display: block; padding: 0; }
+      .slide {
+        display: block !important;
+        page-break-after: always;
+        margin: 0 auto 24px;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🌸 Horizon Finances</span>
+      <span class="badge-theme">Tema Rosa · Vintage Cute</span>
+    </div>
+    <div class="controls">
+      <span id="slideCounter" style="font-size:12px;font-weight:800;color:#A3657D;margin-right:6px;">1 / 8</span>
+      <button class="btn" onclick="prevSlide()">← Anterior</button>
+      <button class="btn btn-primary" onclick="nextSlide()">Próximo →</button>
+      <button class="btn" onclick="window.print()">Salvar PDF</button>
+    </div>
+  </header>
+  <div class="progress-bar" id="progressBar" style="width:12.5%"></div>
+
+  <main class="deck">
+    <!-- SLIDE 1: HOOK & POSICIONAMENTO -->
+    <section class="slide active">
+      <span class="kicker">Cuidado Financeiro com Leveza</span>
+      <h1>Transforme extratos confusos em tranquilidade financeira para quem você ama.</h1>
+      <p class="subtitle">
+        O <strong>Horizon Finances</strong> une organização familiar em <strong>5 pilares claros</strong>, importação automática por IA e planilhas profissionais — com um visual acolhedor e zero estresse.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-emoji">🌷</span>
+          <h3>Clareza Emocional</h3>
+          <p>Saiba exatamente para onde vai cada real da casa, da escola e da saúde sem planilhas complicadas.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🤖</span>
+          <h3>Esforço Mínimo</h3>
+          <p>Copie 1 prompt de IA, envie seu extrato em PDF ou planilha e o site se adapta em segundos.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🔒</span>
+          <h3>Proteção Total</h3>
+          <p>Acesso direto no login, PIN criptografado em SHA-256 e auto-bloqueio por inatividade.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Use as setas ← → do teclado para navegar</span>
+        <span>Slide 1 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: SITUAÇÃO & COMPLICAÇÃO (AVERSÃO À PERDA) -->
+    <section class="slide">
+      <span class="kicker">O Custo Invisível da Desorganização</span>
+      <h2>Quando os gastos não têm nome, o dinheiro desaparece sem deixar rastro.</h2>
+      <p class="subtitle">
+        Extratos bancários genéricos misturam supermercado, mensalidade escolar, farmácia e lazer. Sem separação clara, você perde tempo, perde previsibilidade e sente que o mês nunca fecha.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-emoji">📄</span>
+          <h3>Extratos difíceis de ler</h3>
+          <p>Códigos bancários confusos escondem quanto foi gasto de verdade com educação, alimentação e saúde.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">💸</span>
+          <h3>Reservas misturadas</h3>
+          <p>Sem caixinhas organizadas e sem saldo inicial claro, o dinheiro guardado acaba se confundindo com o saldo do dia a dia.</p>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <strong>Gatilho de Decisão:</strong> A clareza visual reduz a ansiedade financeira imediatamente porque transforma incerteza em números concretos e acionáveis.
+      </div>
+      <div class="footer-nav">
+        <span>Diagnóstico · SCQA</span>
+        <span>Slide 2 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: A SOLUÇÃO HORIZON FINANCES -->
+    <section class="slide">
+      <span class="kicker">A Resposta Completa</span>
+      <h2>Um painel vivo que começa direto no seu login e acompanha cada centavo.</h2>
+      <p class="subtitle">
+        Sem páginas iniciais distrativas: você entra direto na sua conta (usuário/senha ou Google), visualiza seu saldo real em tempo real e controla carteiras, caixinhas e metas em um só lugar.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-big">24/7</div>
+          <h3>Sempre Online</h3>
+          <p>Hospedado no Render com monitoramento contínuo a cada 5 minutos para resposta imediata.</p>
+        </div>
+        <div class="card">
+          <div class="stat-big">Supabase</div>
+          <h3>Banco em Nuvem</h3>
+          <p>Seus lançamentos, contas e caixinhas ficam salvos com segurança e sincronizados em tempo real.</p>
+        </div>
+        <div class="card">
+          <div class="stat-big">1 Clique</div>
+          <h3>Filtro por Pilar</h3>
+          <p>Clique em qualquer card de categoria para isolar despesas e analisar tendências na hora.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Arquitetura & Experiência</span>
+        <span>Slide 3 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: OS 5 PILARES DE ORGANIZAÇÃO -->
+    <section class="slide">
+      <span class="kicker">Exposição Clara no Painel</span>
+      <h2>5 Pilares que transformam gastos invisíveis em transparência absoluta.</h2>
+      <p class="subtitle">
+        Cada despesa essencial tem seu próprio espaço de destaque no painel e na planilha exportada:
+      </p>
+      <div class="grid-5">
+        <div class="card">
+          <span class="card-emoji">🎓</span>
+          <h3>Educação</h3>
+          <p>Mensalidade, material, livros, fardamento, cursos (ENEM/IFRN) e transporte escolar.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🏠</span>
+          <h3>Alimentação & Moradia</h3>
+          <p>Quota-parte da casa: supermercado, feira, açougue, energia, água e internet.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🩺</span>
+          <h3>Saúde & Higiene</h3>
+          <p>Plano de saúde, consultas, medicamentos, óculos/aparelho e higiene pessoal.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">👕</span>
+          <h3>Vestuário & Calçados</h3>
+          <p>Roupas e calçados adequados à fase de crescimento aos 16 anos.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">⚽</span>
+          <h3>Lazer & Desenvolvimento</h3>
+          <p>Atividades esportivas, culturais e momentos de lazer básico.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Organização por Pilares</span>
+        <span>Slide 4 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: IMPORTAÇÃO POR IA + SALDO INICIAL -->
+    <section class="slide">
+      <span class="kicker">Ancoragem de Esforço Zero</span>
+      <h2>De extrato em PDF ou planilha para painel organizado em 3 passos simples.</h2>
+      <p class="subtitle">
+        Você não precisa digitar lançamento por lançamento. O próprio Horizon entrega o prompt pronto para qualquer IA converter seu extrato.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-emoji">1️⃣</span>
+          <h3>Copie o Prompt</h3>
+          <p>Envie seu extrato (PDF ou planilha) junto com o prompt oficial do site para sua IA favorita.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">2️⃣</span>
+          <h3>Defina o Saldo Inicial</h3>
+          <p>O leitor detecta o saldo anterior da conta (ou você informa) para o painel nunca começar zerado.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">3️⃣</span>
+          <h3>Adapte o Site</h3>
+          <p>Escolha adicionar ou substituir os lançamentos atuais e veja gráficos e pilares atualizarem na hora.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Automação Inteligente</span>
+        <span>Slide 5 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: CAIXINHAS BLINDADAS -->
+    <section class="slide">
+      <span class="kicker">Proteção de Reservas</span>
+      <h2>Caixinhas identificadas na planilha e organizadas automaticamente.</h2>
+      <p class="subtitle">
+        Ao importar um extrato, aplicações em reservas, cofrinhos ou RDB são reconhecidas automaticamente — e você ainda pode ajustar cada caixinha antes de confirmar.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-emoji">🐷</span>
+          <h3>Criação e Atualização Automática</h3>
+          <p>Se a caixinha já existir, o saldo é atualizado; se for nova, o sistema cria a meta automaticamente no seu painel.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🎯</span>
+          <h3>Saldo Livre vs. Guardado</h3>
+          <p>O dinheiro das caixinhas fica separado do saldo de gastos do dia a dia, evitando que você gaste reservas por engano.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Gestão de Metas</span>
+        <span>Slide 6 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: PLANILHA PROFISSIONAL & SEGURANÇA -->
+    <section class="slide">
+      <span class="kicker">Rigor & Blindagem</span>
+      <h2>Exportação Excel dinâmica com fórmulas + Segurança em camadas.</h2>
+      <p class="subtitle">
+        Compartilhe relatórios impecáveis quando precisar e mantenha seus dados protegidos a todo instante.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-emoji">📊</span>
+          <h3>Planilha .xlsx Profissional</h3>
+          <p>3 abas organizadas (<strong>Resumo Executivo</strong>, <strong>Lançamentos</strong> e <strong>Guia de Categorias</strong>) com fórmulas <code>SUMIF</code>, <code>SUBTOTAL</code>, filtros e formatação em R$.</p>
+        </div>
+        <div class="card">
+          <span class="card-emoji">🛡️</span>
+          <h3>Segurança Aplicada</h3>
+          <p>Headers CSP/HSTS, bloqueio após 5 tentativas de login, PIN criptografado em <strong>SHA-256</strong> e auto-bloqueio em 15 min de inatividade.</p>
+        </div>
+      </div>
+      <div class="footer-nav">
+        <span>Profissionalismo & Privacidade</span>
+        <span>Slide 7 de 8</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: QUEBRA DE OBJEÇÕES & CTA -->
+    <section class="slide">
+      <span class="kicker">Próximo Passo</span>
+      <h2>Tudo pronto para assumir o controle com leveza e precisão.</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>“Dá trabalho começar?”</h3>
+          <p>Não. Em 2 minutos você importa seu extrato com o prompt pronto de IA e já vê tudo preenchido.</p>
+        </div>
+        <div class="card">
+          <h3>“Posso prestar contas?”</h3>
+          <p>Sim. Um clique gera uma planilha .xlsx limpa, auditável e pronta para enviar.</p>
+        </div>
+        <div class="card">
+          <h3>“É seguro?”</h3>
+          <p>Sim. Autenticação Supabase, proteção contra força bruta e bloqueio por PIN local em SHA-256.</p>
+        </div>
+      </div>
+      <div class="cta-box">
+        <h3 style="font-size:20px;font-weight:900;">Acesse agora o Horizon Finances</h3>
+        <p style="font-size:13px;color:#A3657D;margin-top:6px;">
+          Organize os 5 pilares, importe seu extrato e gere sua planilha profissional hoje mesmo.
+        </p>
+        <a class="cta-link" href="https://horizon-finances-6kbt.onrender.com" target="_blank" rel="noopener">
+          Abrir Horizon Finances →
+        </a>
+      </div>
+      <div class="footer-nav">
+        <span>Horizon Finances · Tema Rosa</span>
+        <span>Slide 8 de 8</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let current = 0;
+
+    function renderSlide() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      document.getElementById('slideCounter').textContent = `${current + 1} / ${slides.length}`;
+      document.getElementById('progressBar').style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    function nextSlide() {
+      if (current < slides.length - 1) { current++; renderSlide(); }
+    }
+
+    function prevSlide() {
+      if (current > 0) { current--; renderSlide(); }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    });
+  </script>
+</body>
+</html>
