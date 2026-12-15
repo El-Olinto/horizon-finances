@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import Logo from './Logo';
-import AppleEmoji from './AppleEmoji';
 
 interface AuthProps {
   onSuccess: () => void;
@@ -11,9 +10,7 @@ interface AuthProps {
 }
 
 export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
-  const [showTutorial, setShowTutorial] = useState(false);
 
   // Campos de entrada
   const [username, setUsername] = useState('');
@@ -31,16 +28,6 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
       document.body.classList.add('theme-interestelar');
     }
   }, []);
-
-  const openAuth = (selectedMode: 'signin' | 'signup') => {
-    setMode(selectedMode);
-    setErrorMessage('');
-    setUsername('');
-    setPassword('');
-    setConfirmPassword('');
-    setFullName('');
-    setIsModalOpen(true);
-  };
 
   const handleGoogleLogin = async () => {
     try {
@@ -156,158 +143,17 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col relative overflow-x-hidden text-slate-100 bg-[#080f24]">
-      {/* Topbar Minimalista */}
-      <header className="fixed top-0 left-0 right-0 z-40 w-full px-5 sm:px-8 py-4 flex items-center justify-between gap-4 bg-[#080f24]/80 backdrop-blur-xl border-b border-sky-500/10">
-        <Logo size={28} />
-
-        {!showTutorial && (
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => openAuth('signin')}
-              className="text-xs font-bold text-sky-300 hover:text-white transition-colors"
-            >
-              Entrar
-            </button>
-            <button
-              onClick={() => openAuth('signup')}
-              className="px-4 py-2 rounded-full text-xs font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 transition-all active:scale-95"
-            >
-              Criar Conta
-            </button>
+    <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-x-hidden text-slate-100 bg-[#080f24]">
+      <div className="w-full max-w-sm p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 relative select-none animate-fade-in">
+        <div className="text-center space-y-2">
+          <div className="flex justify-center pb-1">
+            <Logo size={32} />
           </div>
-        )}
-      </header>
-
-      {/* Conteúdo Principal */}
-      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 sm:px-6 w-full max-w-5xl mx-auto pt-20 pb-12">
-        {!showTutorial ? (
-          <div className="space-y-8 animate-fade-in max-w-3xl">
-            <div className="space-y-4">
-              <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight leading-tight">
-                Domine sua órbita financeira.
-              </h1>
-              <p className="text-sm sm:text-base text-slate-400 font-medium max-w-xl mx-auto leading-relaxed">
-                Gestão prática com separação por bancos, caixinhas blindadas e modo de privacidade. Sem burocracias.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4">
-              <button
-                onClick={() => openAuth('signup')}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 transition-all active:scale-95"
-              >
-                Começar Agora
-              </button>
-              <button
-                onClick={() => setShowTutorial(true)}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-full text-sm font-bold text-slate-300 bg-slate-900 border border-slate-700 hover:border-sky-500/50 hover:text-white transition-all active:scale-95 flex items-center justify-center gap-2"
-              >
-                <AppleEmoji emoji="📖" size={14} />
-                <span>Como usar o horizon?</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="w-full text-left animate-fade-in space-y-6 pt-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div>
-                <h2 className="text-2xl font-black text-white">Aula Rápida: Como usar o app</h2>
-                <p className="text-xs text-slate-400">Guia de 4 passos para configurar e gerenciar seu dinheiro.</p>
-              </div>
-              <button
-                onClick={() => setShowTutorial(false)}
-                className="px-4 py-2 rounded-full text-xs font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-all"
-              >
-                ✕ Fechar
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-black uppercase text-sky-400">Passo 1</span>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <AppleEmoji emoji="🏦" size={14} />
-                  <span>Cadastre seus Bancos</span>
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  No painel, acesse <strong>"Gerenciar Carteiras"</strong> e informe onde o seu dinheiro fica fisicamente (Nubank, Inter ou Dinheiro em Espécie).
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-black uppercase text-emerald-400">Passo 2</span>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <AppleEmoji emoji="⚡" size={14} />
-                  <span>Lançamentos Diários</span>
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Clique em <strong>"Novo Lançamento"</strong>, informe o valor, categoria e aponte em qual carteira a quantia foi movimentada.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-black uppercase text-rose-400">Passo 3</span>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <AppleEmoji emoji="🔒" size={14} />
-                  <span>Crie Caixinhas de Metas</span>
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Na seção de Caixinhas, guarde valores com objetivos definidos. Esse valor sai do saldo visível para blindar suas reservas.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
-                <span className="text-[10px] font-black uppercase text-amber-400">Passo 4</span>
-                <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <AppleEmoji emoji="👁️" size={14} />
-                  <span>Privacidade e Exportação</span>
-                </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Em locais públicos, use o botão de <strong>olho</strong> para mascarar todos os valores (`••••••`) e exporte relatórios limpos em CSV a qualquer hora.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-4 text-center">
-              <button
-                onClick={() => openAuth('signup')}
-                className="px-8 py-3 rounded-full text-sm font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 transition-all active:scale-95"
-              >
-                Criar Minha Conta
-              </button>
-            </div>
-          </div>
-        )}
-      </main>
-
-      {/* Modal de Autenticação */}
-      {isModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
-          style={{ backgroundColor: 'var(--modal-overlay)' }}
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 relative select-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors text-xs font-bold"
-            >
-              ✕
-            </button>
-
-            <div className="text-center space-y-2">
-              <div className="flex justify-center pb-1">
-                <Logo size={32} />
-              </div>
-              <h2 className="text-lg font-black text-white pt-1">
-                {mode === 'signin' ? 'Acesse sua conta' : 'Crie sua conta'}
-              </h2>
-              <p className="text-[11px] text-slate-400">
-                {mode === 'signin' ? 'Entre com seu nome de usuário e senha' : 'Sem e-mails. Apenas usuário e senha.'}
+          <h2 className="text-lg font-black text-white pt-1">
+            {mode === 'signin' ? 'Acesse sua conta' : 'Crie sua conta'}
+          </h2>
+          <p className="text-[11px] text-slate-400">
+            {mode === 'signin' ? 'Entre com seu nome de usuário e senha' : 'Sem e-mails. Apenas usuário e senha.'}
               </p>
             </div>
 
@@ -437,9 +283,7 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
