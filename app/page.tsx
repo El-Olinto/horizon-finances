@@ -212,6 +212,35 @@ export default function Home() {
     setLoadingGoals(false);
   };
 
+  const reloadAfterChange = () => {
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
+  };
+
+  useEffect(() => {
+    const handleChunkOrDeployError = (event: ErrorEvent | PromiseRejectionEvent) => {
+      const msg =
+        'message' in event
+          ? String(event.message || '')
+          : String((event as PromiseRejectionEvent).reason?.message || '');
+      if (msg.includes('ChunkLoadError') || msg.includes('Loading chunk')) {
+        const key = 'horizon_auto_reload_ts';
+        const last = Number(sessionStorage.getItem(key) || 0);
+        if (Date.now() - last > 10000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      }
+    };
+    window.addEventListener('error', handleChunkOrDeployError);
+    window.addEventListener('unhandledrejection', handleChunkOrDeployError);
+    return () => {
+      window.removeEventListener('error', handleChunkOrDeployError);
+      window.removeEventListener('unhandledrejection', handleChunkOrDeployError);
+    };
+  }, []);
+
   const promptDeleteTransaction = (tx: Transaction) => {
     setConfirmDeleteConfig({
       isOpen: true,
@@ -220,7 +249,7 @@ export default function Home() {
       action: async () => {
         const { error } = await supabase.from('transactions').delete().eq('id', tx.id);
         if (!error && session?.user) {
-          await fetchTransactions(session.user.id);
+          reloadAfterChange();
         }
       },
     });
@@ -235,7 +264,7 @@ export default function Home() {
       action: async () => {
         const { error } = await supabase.from('goals').delete().eq('id', goal.id);
         if (!error && session?.user) {
-          await fetchGoals(session.user.id);
+          reloadAfterChange();
         }
       },
     });
@@ -1480,7 +1509,7 @@ export default function Home() {
         totalGoals={totalInGoals}
         onClose={() => setIsProfileModalOpen(false)}
         onThemeChange={applyTheme}
-        onProfileUpdated={refreshUser}
+        onProfileUpdated={reloadAfterChange}
         onAccountDeleted={handleLogout}
       />
 
@@ -1489,7 +1518,7 @@ export default function Home() {
         userId={session.user.id}
         accounts={accounts}
         onClose={() => setIsAccountsModalOpen(false)}
-        onSuccess={() => fetchAccounts(session.user.id)}
+        onSuccess={reloadAfterChange}
       />
 
       <ResetPasswordModal
@@ -1503,7 +1532,7 @@ export default function Home() {
         accounts={accounts}
         isOpen={isTxModalOpen}
         onClose={() => setIsTxModalOpen(false)}
-        onSuccess={() => fetchTransactions(session.user.id)}
+        onSuccess={reloadAfterChange}
       />
 
       <EditTransactionModal
@@ -1511,25 +1540,21 @@ export default function Home() {
         accounts={accounts}
         isOpen={Boolean(editingTransaction)}
         onClose={() => setEditingTransaction(null)}
-        onSuccess={() => {
-          if (session?.user) fetchTransactions(session.user.id);
-        }}
+        onSuccess={reloadAfterChange}
       />
 
       <NewGoalModal
         userId={session.user.id}
         isOpen={isGoalModalOpen}
         onClose={() => setIsGoalModalOpen(false)}
-        onSuccess={() => fetchGoals(session.user.id)}
+        onSuccess={reloadAfterChange}
       />
 
       <EditGoalModal
         goal={editingGoal}
         isOpen={Boolean(editingGoal)}
         onClose={() => setEditingGoal(null)}
-        onSuccess={() => {
-          if (session?.user) fetchGoals(session.user.id);
-        }}
+        onSuccess={reloadAfterChange}
       />
 
       <ManageGoalMoneyModal
@@ -1538,14 +1563,7 @@ export default function Home() {
         currentBalance={currentBalance}
         isOpen={Boolean(managingGoal)}
         onClose={() => setManagingGoal(null)}
-        onSuccess={async () => {
-          if (session?.user) {
-            await Promise.all([
-              fetchTransactions(session.user.id),
-              fetchGoals(session.user.id),
-            ]);
-          }
-        }}
+        onSuccess={reloadAfterChange}
       />
 
       <ConfirmModal
@@ -1573,14 +1591,7 @@ export default function Home() {
         goals={goals}
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onSuccess={async () => {
-          if (session?.user) {
-            await Promise.all([
-              fetchTransactions(session.user.id),
-              fetchGoals(session.user.id),
-            ]);
-          }
-        }}
+        onSuccess={reloadAfterChange}
       />
 
       {isScreenLocked && (
