@@ -3,6 +3,11 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import Logo from './Logo';
+import {
+  getAuthGuardState,
+  recordFailedAuthAttempt,
+  resetAuthAttempts,
+} from '../lib/security';
 
 interface AuthProps {
   onSuccess: () => void;
@@ -21,6 +26,21 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [lockSeconds, setLockSeconds] = useState(0);
+
+  useEffect(() => {
+    const syncLock = () => {
+      const state = getAuthGuardState();
+      if (state.lockedUntil > Date.now()) {
+        setLockSeconds(Math.ceil((state.lockedUntil - Date.now()) / 1000));
+      } else {
+        setLockSeconds(0);
+      }
+    };
+    syncLock();
+    const timer = setInterval(syncLock, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -48,13 +68,22 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const guard = getAuthGuardState();
+    if (guard.lockedUntil > Date.now()) {
+      const secs = Math.ceil((guard.lockedUntil - Date.now()) / 1000);
+      setLockSeconds(secs);
+      setErrorMessage(`Muitas tentativas. Aguarde ${secs}s para tentar novamente.`);
+      return;
+    }
+
     setLoading(true);
     setErrorMessage('');
 
     const cleanUsername = username.trim().toLowerCase().replace(/^@/, '');
 
-    if (cleanUsername.length < 3) {
-      setErrorMessage('O nome de usuário deve ter no mínimo 3 caracteres.');
+    if (!/^[a-z0-9._-]{3,32}$/.test(cleanUsername)) {
+      setErrorMessage('Use de 3 a 32 caracteres válidos (letras, números, ".", "_" ou "-").');
       setLoading(false);
       return;
     }
@@ -127,12 +156,19 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
         });
 
         if (signInError) {
+          const nextGuard = recordFailedAuthAttempt();
+          if (nextGuard.lockedUntil > Date.now()) {
+            const secs = Math.ceil((nextGuard.lockedUntil - Date.now()) / 1000);
+            setLockSeconds(secs);
+            throw new Error(`Muitas tentativas incorretas. Bloqueado por ${secs}s.`);
+          }
           if (signInError.message.includes('Invalid login credentials')) {
-            throw new Error('Usuário ou senha incorretos.');
+            throw new Error(`Usuário ou senha incorretos (${nextGuard.attempts}/5 tentativas).`);
           }
           throw signInError;
         }
 
+        resetAuthAttempts();
         onSuccess();
       }
     } catch (err: any) {
@@ -247,10 +283,16 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || lockSeconds > 0}
                 className="w-full py-2.5 rounded-xl bg-sky-400 text-slate-950 font-black text-xs hover:bg-sky-300 transition-colors mt-2 disabled:opacity-50"
               >
-                {loading ? 'Processando...' : mode === 'signin' ? 'Acessar Painel' : 'Criar Minha Conta'}
+                {lockSeconds > 0
+                  ? `Bloqueado (${lockSeconds}s)`
+                  : loading
+                  ? 'Processando...'
+                  : mode === 'signin'
+                  ? 'Acessar Painel'
+                  : 'Criar Minha Conta'}
               </button>
 
               <div className="pt-2 border-t border-slate-800 mt-3">

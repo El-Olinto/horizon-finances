@@ -18,7 +18,9 @@ import ResetPasswordModal from './components/ResetPasswordModal';
 import ManageAccountsModal, { AccountItem } from './components/ManageAccountsModal';
 import { ALL_CATEGORIES, EXPENSE_PILLARS } from './lib/categories';
 import { exportTransactionsToXlsx } from './lib/exportSpreadsheet';
-import { FileSpreadsheet } from 'lucide-react';
+import { FileSpreadsheet, Shield, Lock } from 'lucide-react';
+import { SecuritySettingsModal, SecurityLockScreen } from './components/SecurityModal';
+import { getStoredPinHash } from './lib/security';
 
 interface Transaction {
   id: string;
@@ -71,6 +73,9 @@ export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(false);
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
+  const [isSecurityModalOpen, setIsSecurityModalOpen] = useState(false);
+  const [isScreenLocked, setIsScreenLocked] = useState(false);
+  const [hasSecurityPin, setHasSecurityPin] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
   // Minimização de Secções
@@ -136,6 +141,40 @@ export default function Home() {
         .eq('id', session.user.id);
     }
   };
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setHasSecurityPin(false);
+      setIsScreenLocked(false);
+      return;
+    }
+
+    const pinExists = Boolean(getStoredPinHash(session.user.id));
+    setHasSecurityPin(pinExists);
+
+    const INACTIVITY_MS = 15 * 60 * 1000; // 15 minutos
+    let inactivityTimer: ReturnType<typeof setTimeout>;
+
+    const resetTimer = () => {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(() => {
+        if (getStoredPinHash(session.user.id)) {
+          setIsScreenLocked(true);
+        } else {
+          supabase.auth.signOut();
+        }
+      }, INACTIVITY_MS);
+    };
+
+    const events = ['mousemove', 'keydown', 'touchstart', 'click'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+
+    return () => {
+      clearTimeout(inactivityTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [session?.user?.id]);
 
   const fetchAccounts = async (userId: string) => {
     const { data } = await supabase
@@ -677,13 +716,33 @@ export default function Home() {
             </button>
           </div>
 
-          <button
-            onClick={() => setIsProfileModalOpen(true)}
-            title="Definições de Perfil"
-            className="w-10 h-10 rounded-2xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--text-main)] transition-all"
-          >
-            <AppleEmoji emoji={theme === 'vintage_cute' ? '🌸' : '⚙️'} size={20} />
-          </button>
+          <div className="flex flex-col items-center gap-2">
+            {hasSecurityPin && (
+              <button
+                onClick={() => setIsScreenLocked(true)}
+                title="Bloquear Tela Agora"
+                className="w-10 h-10 rounded-2xl flex items-center justify-center text-amber-400 hover:bg-amber-500/10 transition-all"
+              >
+                <Lock className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              onClick={() => setIsSecurityModalOpen(true)}
+              title="Central de Segurança (PIN e Auto-Bloqueio)"
+              className="w-10 h-10 rounded-2xl flex items-center justify-center text-emerald-400 hover:bg-emerald-500/10 transition-all"
+            >
+              <Shield className="w-4 h-4" />
+            </button>
+
+            <button
+              onClick={() => setIsProfileModalOpen(true)}
+              title="Definições de Perfil"
+              className="w-10 h-10 rounded-2xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--text-main)] transition-all"
+            >
+              <AppleEmoji emoji={theme === 'vintage_cute' ? '🌸' : '⚙️'} size={20} />
+            </button>
+          </div>
         </aside>
 
         {/* Painel Principal */}
@@ -1487,6 +1546,22 @@ export default function Home() {
         onConfirm={handleExecuteConfirm}
         onCancel={() => setConfirmDeleteConfig((prev) => ({ ...prev, isOpen: false }))}
       />
+
+      <SecuritySettingsModal
+        userId={session.user.id}
+        isOpen={isSecurityModalOpen}
+        onClose={() => setIsSecurityModalOpen(false)}
+        onLockNow={() => setIsScreenLocked(true)}
+        onPinUpdated={(hasPin) => setHasSecurityPin(hasPin)}
+      />
+
+      {isScreenLocked && (
+        <SecurityLockScreen
+          userId={session.user.id}
+          onUnlock={() => setIsScreenLocked(false)}
+          onLogout={handleLogout}
+        />
+      )}
     </div>
   );
 }
