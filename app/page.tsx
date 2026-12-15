@@ -18,8 +18,9 @@ import ResetPasswordModal from './components/ResetPasswordModal';
 import ManageAccountsModal, { AccountItem } from './components/ManageAccountsModal';
 import { ALL_CATEGORIES, EXPENSE_PILLARS } from './lib/categories';
 import { exportTransactionsToXlsx } from './lib/exportSpreadsheet';
-import { FileSpreadsheet, Shield, Lock } from 'lucide-react';
+import { FileSpreadsheet, Shield, Lock, FileUp } from 'lucide-react';
 import { SecuritySettingsModal, SecurityLockScreen } from './components/SecurityModal';
+import ImportStatementModal from './components/ImportStatementModal';
 import { getStoredPinHash } from './lib/security';
 
 interface Transaction {
@@ -73,6 +74,7 @@ export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(false);
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isSecurityModalOpen, setIsSecurityModalOpen] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [hasSecurityPin, setHasSecurityPin] = useState(false);
@@ -1334,6 +1336,16 @@ export default function Home() {
 
                             <button
                               type="button"
+                              onClick={() => setIsImportModalOpen(true)}
+                              title="Importar extrato via planilha (.xlsx ou .csv) com prompt de IA"
+                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--accent)] hover:opacity-90 text-white text-xs font-bold shadow-sm transition-all"
+                            >
+                              <FileUp className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Importar Extrato</span>
+                            </button>
+
+                            <button
+                              type="button"
                               onClick={() =>
                                 exportTransactionsToXlsx({
                                   transactions: filteredTransactions,
@@ -1553,6 +1565,14 @@ export default function Home() {
         onClose={() => setIsSecurityModalOpen(false)}
         onLockNow={() => setIsScreenLocked(true)}
         onPinUpdated={(hasPin) => setHasSecurityPin(hasPin)}
+      />
+
+      <ImportStatementModal
+        userId={session.user.id}
+        accounts={accounts}
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onSuccess={() => fetchTransactions(session.user.id)}
       />
 
       {isScreenLocked && (
