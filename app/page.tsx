@@ -1570,9 +1570,17 @@ export default function Home() {
       <ImportStatementModal
         userId={session.user.id}
         accounts={accounts}
+        goals={goals}
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onSuccess={() => fetchTransactions(session.user.id)}
+        onSuccess={async () => {
+          if (session?.user) {
+            await Promise.all([
+              fetchTransactions(session.user.id),
+              fetchGoals(session.user.id),
+            ]);
+          }
+        }}
       />
 
       {isScreenLocked && (

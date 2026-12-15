@@ -8,13 +8,20 @@ export interface ParsedTransaction {
   category: string;
   type: 'income' | 'expense';
   amount: number;
+  caixinhaName: string;
+  isInitialBalance?: boolean;
   selected: boolean;
 }
 
-export const AI_STATEMENT_PROMPT = `Você é um assistente financeiro especialista. Vou te enviar um extrato bancário (em PDF, planilha ou texto).
-Converta TODAS as movimentações desse extrato em uma planilha (.xlsx ou .csv) exatamente com as 5 colunas abaixo, na primeira linha (cabeçalho):
+export interface StatementParseResult {
+  transactions: ParsedTransaction[];
+  detectedInitialBalance: number;
+}
 
-Data,Descrição,Categoria,Tipo,Valor
+export const AI_STATEMENT_PROMPT = `Você é um assistente financeiro especialista. Vou te enviar um extrato bancário (em PDF, planilha ou texto).
+Converta TODAS as movimentações desse extrato em uma planilha (.xlsx ou .csv) exatamente com as 6 colunas abaixo, na primeira linha (cabeçalho):
+
+Data,Descrição,Categoria,Tipo,Valor,Caixinha
 
 Regras obrigatórias:
 1. Data: formato YYYY-MM-DD (ex: 2026-12-15).
@@ -25,6 +32,7 @@ Regras obrigatórias:
    - Saúde e Higiene (plano de saúde, consultas médicas/odontológicas, medicamentos, óculos/aparelho, higiene pessoal)
    - Vestuário e Calçados (roupas e calçados)
    - Lazer e Desenvolvimento (esportes, cultura, lazer básico)
+   - Caixinhas (aplicações/resgates em caixinhas, cofrinhos, RDB ou reservas)
    - Trabalho (salário, recebimentos profissionais, pix recebido de trabalho)
    - Investimentos (aplicações, rendimentos, resgates)
    - Contas (boletos, tarifas bancárias, impostos diversos)
@@ -32,14 +40,22 @@ Regras obrigatórias:
    - Geral (quando não se encaixar claramente nas anteriores)
 4. Tipo: escreva apenas "Receita" (entradas/créditos) ou "Despesa" (saídas/débitos).
 5. Valor: número positivo com ponto decimal, sem "R$" (ex: 150.50).
+6. Caixinha: se o lançamento for dinheiro guardado ou resgatado de uma caixinha/cofrinho/reserva (ex: "Caixinha Reserva", "RDB Resgate Planejado", "Poupança"), escreva o nome curto da Caixinha (ex: Reserva de Emergência). Caso contrário, deixe em branco.
 
-Gere o arquivo pronto para download em .xlsx (ou .csv separado por vírgula). Não inclua linhas de saldo total ou cabeçalhos extras.`;
+Regra de Saldo Inicial:
+- Se o extrato informar um Saldo Anterior / Saldo Inicial positivo antes das movimentações, inclua-o na primeira linha com:
+  Data = data inicial do extrato | Descrição = Saldo Inicial da Conta | Categoria = Geral | Tipo = Receita | Valor = <saldo_inicial> | Caixinha = (em branco)
+
+Gere o arquivo pronto para download em .xlsx (ou .csv separado por vírgula). Não inclua linhas de saldo final ou cabeçalhos extras.`;
 
 function normalizeCategory(raw: string): string {
   const clean = raw.trim().toLowerCase();
   const exact = CATEGORY_NAMES.find((c) => c.toLowerCase() === clean);
   if (exact) return exact;
 
+  if (clean.includes('caixinha') || clean.includes('cofrinho') || clean.includes('reserva') || clean.includes('poupan')) {
+    return 'Caixinhas';
+  }
   if (clean.includes('educa') || clean.includes('escola') || clean.includes('curso') || clean.includes('livro')) {
     return 'Educação';
   }
@@ -70,6 +86,29 @@ function normalizeCategory(raw: string): string {
   return 'Geral';
 }
 
+function detectCaixinhaName(rawCaixinha: string, title: string, category: string): string {
+  const explicit = rawCaixinha.trim();
+  if (explicit) return explicit;
+
+  const lowerTitle = title.toLowerCase();
+  const aporteMatch = title.match(/^(?:aporte|resgate|caixinha)\s*[:\-]\s*(.+)$/i);
+  if (aporteMatch && aporteMatch[1]) {
+    return aporteMatch[1].trim();
+  }
+
+  if (
+    category === 'Caixinhas' ||
+    lowerTitle.includes('caixinha') ||
+    lowerTitle.includes('cofrinho') ||
+    lowerTitle.includes('rdb') ||
+    lowerTitle.includes('reserva')
+  ) {
+    return title.replace(/^(caixinha|cofrinho|reserva)\s*[:\-]?\s*/i, '').trim() || 'Reserva';
+  }
+
+  return '';
+}
+
 function parseDateValue(val: unknown): string {
   if (val instanceof Date && !Number.isNaN(val.getTime())) {
     return val.toISOString().split('T')[0];
@@ -93,7 +132,6 @@ function parseAmountValue(val: unknown): number {
   let str = String(val ?? '').replace(/R\$|\s/g, '').trim();
   if (!str) return 0;
 
-  // Se tiver vírgula e ponto (ex: 1.234,56), remove pontos de milhar e troca vírgula por ponto
   if (str.includes(',') && str.includes('.')) {
     if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
       str = str.replace(/\./g, '').replace(',', '.');
@@ -161,10 +199,9 @@ function splitCsvLine(line: string, delimiter: string): string[] {
   return result;
 }
 
-function mapRowsToTransactions(rows: unknown[][]): ParsedTransaction[] {
-  if (rows.length === 0) return [];
+function mapRowsToTransactions(rows: unknown[][]): StatementParseResult {
+  if (rows.length === 0) return { transactions: [], detectedInitialBalance: 0 };
 
-  // Encontra linha de cabeçalho (procura por 'data' e ('valor' ou 'descri'))
   let headerIdx = 0;
   for (let i = 0; i < Math.min(rows.length, 10); i++) {
     const joined = rows[i].map((c) => String(c ?? '').toLowerCase()).join(' ');
@@ -185,8 +222,10 @@ function mapRowsToTransactions(rows: unknown[][]): ParsedTransaction[] {
   const colCat = findCol(['categ'], 2);
   const colType = findCol(['tipo', 'type'], 3);
   const colAmount = findCol(['valor', 'amount', 'quantia'], 4);
+  const colCaixinha = findCol(['caixinha', 'cofrinho', 'meta', 'goal', 'reserva'], -1);
 
   const parsed: ParsedTransaction[] = [];
+  let detectedInitialBalance = 0;
 
   for (let i = headerIdx + 1; i < rows.length; i++) {
     const row = rows[i];
@@ -197,29 +236,46 @@ function mapRowsToTransactions(rows: unknown[][]): ParsedTransaction[] {
     const amount = parseAmountValue(rawAmount);
 
     if (!title || amount <= 0) continue;
-    if (title.toLowerCase().includes('total filtrado') || title.toLowerCase() === 'total') continue;
+    const lowerTitle = title.toLowerCase();
+    if (lowerTitle.includes('total filtrado') || lowerTitle === 'total' || lowerTitle === 'saldo final') {
+      continue;
+    }
+
+    const isInitial =
+      lowerTitle.includes('saldo inicial') ||
+      lowerTitle.includes('saldo anterior');
+
+    if (isInitial) {
+      detectedInitialBalance = amount;
+      continue;
+    }
+
+    const category = normalizeCategory(String(row[colCat] ?? 'Geral'));
+    const rawCaixinha = colCaixinha >= 0 ? String(row[colCaixinha] ?? '') : '';
+    const caixinhaName = detectCaixinhaName(rawCaixinha, title, category);
 
     parsed.push({
       tempId: `imp-${i}-${Math.random().toString(36).slice(2, 7)}`,
       date: parseDateValue(row[colDate]),
       title,
-      category: normalizeCategory(String(row[colCat] ?? 'Geral')),
+      category: caixinhaName ? 'Caixinhas' : category,
       type: parseTypeValue(row[colType], rawAmount),
       amount,
+      caixinhaName,
       selected: true,
     });
   }
 
-  return parsed;
+  return { transactions: parsed, detectedInitialBalance };
 }
 
-export async function parseStatementFile(file: File): Promise<ParsedTransaction[]> {
+export async function parseStatementFile(file: File): Promise<StatementParseResult> {
   const name = file.name.toLowerCase();
 
   if (name.endsWith('.csv') || name.endsWith('.txt')) {
     const text = await file.text();
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    if (lines.length === 0) return [];
+    if (lines.length === 0) return { transactions: [], detectedInitialBalance: 0 };
 
     const firstLine = lines[0];
     const delimiter =
@@ -232,14 +288,13 @@ export async function parseStatementFile(file: File): Promise<ParsedTransaction[
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
 
-  // Prefere aba 'Lançamentos' se existir (compatível até com a planilha exportada pelo próprio Horizon!)
   const sheet =
     workbook.getWorksheet('Lançamentos') || workbook.worksheets[0];
-  if (!sheet) return [];
+  if (!sheet) return { transactions: [], detectedInitialBalance: 0 };
 
   const rows: unknown[][] = [];
   sheet.eachRow((row) => {
-    const values = (row.values as unknown[]).slice(1); // ExcelJS é 1-indexed
+    const values = (row.values as unknown[]).slice(1);
     const normalized = values.map((v) => {
       if (v && typeof v === 'object' && 'result' in (v as Record<string, unknown>)) {
         return (v as { result: unknown }).result;
