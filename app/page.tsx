@@ -21,6 +21,7 @@ import { exportTransactionsToXlsx } from './lib/exportSpreadsheet';
 import { FileSpreadsheet, Shield, Lock, FileUp } from 'lucide-react';
 import { SecuritySettingsModal, SecurityLockScreen } from './components/SecurityModal';
 import ImportStatementModal from './components/ImportStatementModal';
+import SharedGoalsView from './components/SharedGoalsView';
 import { getStoredPinHash } from './lib/security';
 
 interface Transaction {
@@ -54,7 +55,7 @@ export default function Home() {
 
   // Navegação
   const [currentNavTab, setCurrentNavTab] = useState<'inicio' | 'transacoes' | 'metas' | 'analises'>('inicio');
-  const [activeSidebarView, setActiveSidebarView] = useState<'dashboard' | 'coming_soon'>('dashboard');
+  const [activeSidebarView, setActiveSidebarView] = useState<'dashboard' | 'shared_goals'>('dashboard');
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const metasSectionRef = useRef<HTMLElement>(null);
@@ -725,17 +726,18 @@ export default function Home() {
             </button>
 
             <button
-              onClick={() => setActiveSidebarView('coming_soon')}
-              title="Partilhar Metas? Brevemente..."
+              onClick={() => setActiveSidebarView('shared_goals')}
+              title="Metas Partilhadas (Fase Teste)"
               className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all relative ${
-                activeSidebarView === 'coming_soon'
+                activeSidebarView === 'shared_goals'
                   ? 'bg-[var(--accent)] text-white shadow-lg shadow-[var(--accent)]/30 scale-105'
                   : 'text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--text-main)]'
               }`}
             >
               <AppleEmoji emoji={theme === 'vintage_cute' ? '🎀' : '👥'} size={20} />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full animate-ping" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full" />
+              <span className="absolute -top-1.5 -right-2 px-1 py-[1px] rounded-full bg-amber-400 text-slate-950 text-[7px] font-black uppercase tracking-tighter leading-none shadow-sm">
+                BETA
+              </span>
             </button>
 
             <button
@@ -823,9 +825,9 @@ export default function Home() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveSidebarView(activeSidebarView === 'coming_soon' ? 'dashboard' : 'coming_soon')}
+                  onClick={() => setActiveSidebarView(activeSidebarView === 'shared_goals' ? 'dashboard' : 'shared_goals')}
                   className="md:hidden relative w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-xs active:scale-95"
-                  title="Metas Partilhadas?"
+                  title="Metas Partilhadas (Fase Teste)"
                 >
                   <AppleEmoji emoji="👥" size={14} />
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-400 rounded-full animate-ping" />
@@ -873,39 +875,16 @@ export default function Home() {
           {/* Área com Deslocamento Interno */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-8 pb-12">
             <div className="max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
-              {activeSidebarView === 'coming_soon' ? (
-                /* Ecrã de Suspense */
-                <div className="py-16 sm:py-24 flex flex-col items-center justify-center text-center animate-fade-in space-y-6 px-2">
-                  <div className="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24">
-                    <div className="absolute inset-0 rounded-full border-4 border-[var(--accent-light)] border-t-[var(--accent)] animate-spin" />
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl flex items-center justify-center">
-                      <AppleEmoji emoji={theme === 'vintage_cute' ? '🌸' : '👥'} size={28} />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 max-w-lg">
-                    <span className="px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-widest bg-rose-400/20 text-rose-500 border border-rose-400/30">
-                      Funcionalidade em Desenvolvimento
-                    </span>
-                    <h2 className="text-2xl sm:text-4xl font-black text-[var(--text-main)] tracking-tight">
-                      Que tal partilhar metas?
-                    </h2>
-                    <p className="text-xs sm:text-sm font-bold text-[var(--accent)] tracking-widest uppercase animate-pulse flex items-center justify-center gap-1.5">
-                      <span>Brevemente...</span>
-                      <AppleEmoji emoji="✨" size={15} />
-                    </p>
-                    <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed pt-1">
-                      Em breve poderá guardar dinheiro em conjunto com o seu parceiro(a) ou equipa, com saldo e metas sincronizados em tempo real na mesma caixinha.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => setActiveSidebarView('dashboard')}
-                    className="px-6 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold transition-all shadow-md active:scale-95"
-                  >
-                    ← Voltar ao Painel
-                  </button>
-                </div>
+              {activeSidebarView === 'shared_goals' ? (
+                <SharedGoalsView
+                  user={{
+                    id: session.user.id,
+                    name: profile.full_name || `@${profile.username}`,
+                    avatar_url: profile.avatar_url || null,
+                  }}
+                  isPrivateMode={isPrivateMode}
+                  onBackToDashboard={() => setActiveSidebarView('dashboard')}
+                />
               ) : (
                 /* Painel Principal */
                 <>

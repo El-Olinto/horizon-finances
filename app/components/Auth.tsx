@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Logo from './Logo';
 import {
@@ -325,6 +327,34 @@ export default function Auth({ onSuccess, initialMode = 'signin' }: AuthProps) {
                 </button>
               </div>
             </form>
+
+        {/* Prévia Pública: Metas Partilhadas */}
+        <div className="mt-4 pt-4 border-t border-slate-800/80">
+          <Link
+            href="/previa"
+            className="group flex items-center justify-between gap-3 w-full px-3.5 py-2.5 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-sky-500/40 transition-all"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center flex-shrink-0 text-sky-400">
+                <Users className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-200 group-hover:text-white truncate">
+                    Testar Prévia: Metas Partilhadas
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/30 flex-shrink-0">
+                    FASE TESTE
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 truncate">
+                  Experimente sem criar conta
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+          </Link>
+        </div>
       </div>
     </div>
   );
