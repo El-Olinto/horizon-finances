@@ -1,18 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { AccountItem } from './ManageAccountsModal';
+import { getGoalAccountId } from '../lib/goalBankStore';
 
 interface Goal {
   id: string;
   title: string;
   target_amount: number;
   current_amount: number;
+  account_id?: string | null;
 }
 
 interface ManageGoalMoneyModalProps {
   goal: Goal | null;
   userId: string;
+  accounts: AccountItem[];
   currentBalance: number;
   isOpen: boolean;
   onClose: () => void;
@@ -22,6 +26,7 @@ interface ManageGoalMoneyModalProps {
 export default function ManageGoalMoneyModal({
   goal,
   userId,
+  accounts,
   currentBalance,
   isOpen,
   onClose,
@@ -29,8 +34,16 @@ export default function ManageGoalMoneyModal({
 }: ManageGoalMoneyModalProps) {
   const [type, setType] = useState<'deposit' | 'withdraw'>('deposit');
   const [amount, setAmount] = useState('');
+  const [selectedAccountId, setSelectedAccountId] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (goal && isOpen) {
+      setSelectedAccountId(getGoalAccountId(goal) || '');
+      setErrorMsg('');
+    }
+  }, [goal, isOpen]);
 
   if (!isOpen || !goal) return null;
 
@@ -94,6 +107,7 @@ export default function ManageGoalMoneyModal({
           type: type === 'deposit' ? 'expense' : 'income',
           category: 'Caixinhas',
           date: new Date().toISOString().split('T')[0],
+          account_id: selectedAccountId || null,
         },
       ]);
 
@@ -195,6 +209,24 @@ export default function ManageGoalMoneyModal({
               onChange={(e) => setAmount(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1 uppercase tracking-wider">
+              Banco / Carteira
+            </label>
+            <select
+              value={selectedAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              <option value="">Sem banco específico</option>
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.icon} {acc.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button

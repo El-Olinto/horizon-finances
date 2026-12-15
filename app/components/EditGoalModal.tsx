@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { AccountItem } from './ManageAccountsModal';
+import { getGoalAccountId, updateGoalWithBank } from '../lib/goalBankStore';
 
 interface Goal {
   id: string;
@@ -10,10 +11,12 @@ interface Goal {
   current_amount: number;
   deadline?: string;
   category: string;
+  account_id?: string | null;
 }
 
 interface EditGoalModalProps {
   goal: Goal | null;
+  accounts: AccountItem[];
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -21,6 +24,7 @@ interface EditGoalModalProps {
 
 export default function EditGoalModal({
   goal,
+  accounts,
   isOpen,
   onClose,
   onSuccess,
@@ -29,6 +33,7 @@ export default function EditGoalModal({
   const [targetAmount, setTargetAmount] = useState('');
   const [deadline, setDeadline] = useState('');
   const [category, setCategory] = useState('Poupança');
+  const [accountId, setAccountId] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -38,6 +43,7 @@ export default function EditGoalModal({
       setTargetAmount(String(goal.target_amount || ''));
       setDeadline(goal.deadline || '');
       setCategory(goal.category || 'Poupança');
+      setAccountId(getGoalAccountId(goal) || '');
       setErrorMsg('');
     }
   }, [goal]);
@@ -57,17 +63,13 @@ export default function EditGoalModal({
     setErrorMsg('');
 
     try {
-      const { error } = await supabase
-        .from('goals')
-        .update({
-          title: title.trim(),
-          target_amount: parsedTarget,
-          deadline: deadline || null,
-          category,
-        })
-        .eq('id', goal.id);
-
-      if (error) throw error;
+      await updateGoalWithBank(goal.id, {
+        title: title.trim(),
+        target_amount: parsedTarget,
+        deadline: deadline || null,
+        category,
+        account_id: accountId || null,
+      });
 
       onSuccess();
       onClose();
@@ -153,6 +155,24 @@ export default function EditGoalModal({
               onChange={(e) => setDeadline(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1 uppercase tracking-wider">
+              Banco / Carteira da Caixinha
+            </label>
+            <select
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              <option value="">Nenhum banco específico</option>
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.icon} {acc.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button

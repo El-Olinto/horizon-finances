@@ -22,7 +22,9 @@ import { FileSpreadsheet, Shield, Lock, FileUp } from 'lucide-react';
 import { SecuritySettingsModal, SecurityLockScreen } from './components/SecurityModal';
 import ImportStatementModal from './components/ImportStatementModal';
 import SharedGoalsView from './components/SharedGoalsView';
+import FinancialAssistantView from './components/FinancialAssistantView';
 import { getStoredPinHash } from './lib/security';
+import { getGoalAccountId } from './lib/goalBankStore';
 
 interface Transaction {
   id: string;
@@ -41,6 +43,7 @@ interface Goal {
   current_amount: number;
   deadline?: string;
   category: string;
+  account_id?: string | null;
 }
 
 export default function Home() {
@@ -55,7 +58,7 @@ export default function Home() {
 
   // Navegação
   const [currentNavTab, setCurrentNavTab] = useState<'inicio' | 'transacoes' | 'metas' | 'analises'>('inicio');
-  const [activeSidebarView, setActiveSidebarView] = useState<'dashboard' | 'shared_goals'>('dashboard');
+  const [activeSidebarView, setActiveSidebarView] = useState<'dashboard' | 'shared_goals' | 'assistant'>('dashboard');
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const metasSectionRef = useRef<HTMLElement>(null);
@@ -741,11 +744,15 @@ export default function Home() {
             </button>
 
             <button
-              onClick={() => setIsAccountsModalOpen(true)}
-              title="Gerir Carteiras e Bancos"
-              className="w-11 h-11 rounded-2xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--text-main)] transition-all"
+              onClick={() => setActiveSidebarView('assistant')}
+              title="Assistente Financeiro"
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${
+                activeSidebarView === 'assistant'
+                  ? 'bg-[var(--accent)] text-white shadow-lg shadow-[var(--accent)]/30 scale-105'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--text-main)]'
+              }`}
             >
-              <AppleEmoji emoji="🏦" size={20} />
+              <AppleEmoji emoji="🤖" size={20} />
             </button>
           </div>
 
@@ -825,6 +832,19 @@ export default function Home() {
 
                 <button
                   type="button"
+                  onClick={() => setActiveSidebarView(activeSidebarView === 'assistant' ? 'dashboard' : 'assistant')}
+                  className={`md:hidden relative w-8 h-8 rounded-full border border-[var(--border-subtle)] flex items-center justify-center text-xs active:scale-95 ${
+                    activeSidebarView === 'assistant'
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'bg-[var(--bg-card)]'
+                  }`}
+                  title="Assistente Financeiro"
+                >
+                  <AppleEmoji emoji="🤖" size={14} />
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveSidebarView(activeSidebarView === 'shared_goals' ? 'dashboard' : 'shared_goals')}
                   className="md:hidden relative w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center text-xs active:scale-95"
                   title="Metas Partilhadas (Fase Teste)"
@@ -883,6 +903,14 @@ export default function Home() {
                     avatar_url: profile.avatar_url || null,
                   }}
                   isPrivateMode={isPrivateMode}
+                  onBackToDashboard={() => setActiveSidebarView('dashboard')}
+                />
+              ) : activeSidebarView === 'assistant' ? (
+                <FinancialAssistantView
+                  userId={session.user.id}
+                  accounts={accounts}
+                  isPrivateMode={isPrivateMode}
+                  onTransactionCreated={() => fetchTransactions(session.user.id)}
                   onBackToDashboard={() => setActiveSidebarView('dashboard')}
                 />
               ) : (
@@ -1140,15 +1168,27 @@ export default function Home() {
                               const target = Number(g.target_amount || 1);
                               const progress = Math.min(Math.round((current / target) * 100), 100);
                               const isDropdownOpen = openDropdownGoalId === g.id;
+                              const goalAccountId = getGoalAccountId(g);
+                              const goalBank = goalAccountId
+                                ? accounts.find((a) => a.id === goalAccountId)
+                                : null;
 
                               return (
                                 <div key={g.id} className="p-4 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-3 relative">
                                   <div className="flex items-center justify-between">
                                     <div>
                                       <h4 className="text-xs font-bold text-[var(--text-main)]">{g.title}</h4>
-                                      <span className="text-[10px] text-[var(--text-muted)]">
-                                        {g.category} {g.deadline ? `• até ${g.deadline}` : ''}
-                                      </span>
+                                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                        <span className="text-[10px] text-[var(--text-muted)]">
+                                          {g.category} {g.deadline ? `• até ${g.deadline}` : ''}
+                                        </span>
+                                        {goalBank && (
+                                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]">
+                                            <AppleEmoji emoji={goalBank.icon || '🏦'} size={10} />
+                                            <span>{goalBank.name}</span>
+                                          </span>
+                                        )}
+                                      </div>
                                     </div>
                                     <div className="flex items-center gap-2 relative">
                                       <span className="text-xs font-black text-[var(--accent)]">{progress}%</span>
@@ -1524,6 +1564,7 @@ export default function Home() {
 
       <NewGoalModal
         userId={session.user.id}
+        accounts={accounts}
         isOpen={isGoalModalOpen}
         onClose={() => setIsGoalModalOpen(false)}
         onSuccess={reloadAfterChange}
@@ -1531,6 +1572,7 @@ export default function Home() {
 
       <EditGoalModal
         goal={editingGoal}
+        accounts={accounts}
         isOpen={Boolean(editingGoal)}
         onClose={() => setEditingGoal(null)}
         onSuccess={reloadAfterChange}
@@ -1539,6 +1581,7 @@ export default function Home() {
       <ManageGoalMoneyModal
         goal={managingGoal}
         userId={session.user.id}
+        accounts={accounts}
         currentBalance={currentBalance}
         isOpen={Boolean(managingGoal)}
         onClose={() => setManagingGoal(null)}

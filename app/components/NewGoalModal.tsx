@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { AccountItem } from './ManageAccountsModal';
+import { saveGoalWithBank } from '../lib/goalBankStore';
 
 interface NewGoalModalProps {
   userId: string;
+  accounts: AccountItem[];
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -12,6 +14,7 @@ interface NewGoalModalProps {
 
 export default function NewGoalModal({
   userId,
+  accounts,
   isOpen,
   onClose,
   onSuccess,
@@ -21,6 +24,7 @@ export default function NewGoalModal({
   const [currentAmount, setCurrentAmount] = useState('');
   const [deadline, setDeadline] = useState('');
   const [category, setCategory] = useState('Poupança');
+  const [accountId, setAccountId] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -40,24 +44,22 @@ export default function NewGoalModal({
     setErrorMsg('');
 
     try {
-      const { error } = await supabase.from('goals').insert([
-        {
-          user_id: userId,
-          title: title.trim(),
-          target_amount: parsedTarget,
-          current_amount: isNaN(parsedCurrent) ? 0 : parsedCurrent,
-          deadline: deadline || null,
-          category,
-        },
-      ]);
-
-      if (error) throw error;
+      await saveGoalWithBank({
+        user_id: userId,
+        title: title.trim(),
+        target_amount: parsedTarget,
+        current_amount: isNaN(parsedCurrent) ? 0 : parsedCurrent,
+        deadline: deadline || null,
+        category,
+        account_id: accountId || null,
+      });
 
       setTitle('');
       setTargetAmount('');
       setCurrentAmount('');
       setDeadline('');
       setCategory('Poupança');
+      setAccountId('');
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -158,6 +160,24 @@ export default function NewGoalModal({
                 <option value="Veículo">Veículo</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-[var(--text-muted)] mb-1 uppercase tracking-wider">
+              Banco / Carteira da Caixinha
+            </label>
+            <select
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              <option value="">Nenhum banco específico</option>
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.icon} {acc.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button
