@@ -16,7 +16,9 @@ import {
   Zap,
 } from 'lucide-react';
 import AppleEmoji from './AppleEmoji';
+import FinancialAiChatCard from './FinancialAiChatCard';
 import { AccountItem } from './ManageAccountsModal';
+import { AiGoal, AiTransaction } from '../lib/financialAiEngine';
 import { EXPENSE_PILLARS } from '../lib/categories';
 import { supabase } from '../lib/supabase';
 import {
@@ -38,6 +40,8 @@ import {
 interface FinancialAssistantViewProps {
   userId: string;
   accounts: AccountItem[];
+  transactions?: AiTransaction[];
+  goals?: AiGoal[];
   isPrivateMode: boolean;
   onTransactionCreated: () => void | Promise<void>;
   onBackToDashboard: () => void;
@@ -74,6 +78,8 @@ function parseAmount(raw: string): number {
 export default function FinancialAssistantView({
   userId,
   accounts,
+  transactions = [],
+  goals = [],
   isPrivateMode,
   onTransactionCreated,
   onBackToDashboard,
@@ -433,6 +439,19 @@ export default function FinancialAssistantView({
           <span>{feedback.text}</span>
         </div>
       )}
+
+      {/* Chat IA Financeira (Híbrido: Nuvem + Local + Ações no Site) */}
+      <FinancialAiChatCard
+        userId={userId}
+        transactions={transactions}
+        goals={goals}
+        accounts={accounts}
+        assistantData={data}
+        isPrivateMode={isPrivateMode}
+        onDataChanged={onTransactionCreated}
+        onRefreshAssistant={refreshData}
+        onFeedback={showFeedback}
+      />
 
       {/* Bloco 1 — Raio-X do Mês */}
       <section className="p-5 sm:p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-4">

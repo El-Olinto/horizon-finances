@@ -990,8 +990,15 @@ export default function Home() {
                 <FinancialAssistantView
                   userId={session.user.id}
                   accounts={accounts}
+                  transactions={transactions}
+                  goals={goals}
                   isPrivateMode={isPrivateMode}
-                  onTransactionCreated={() => fetchTransactions(session.user.id)}
+                  onTransactionCreated={async () => {
+                    await Promise.all([
+                      fetchTransactions(session.user.id),
+                      fetchGoals(session.user.id),
+                    ]);
+                  }}
                   onBackToDashboard={() => setActiveSidebarView('dashboard')}
                 />
               ) : (
