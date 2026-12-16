@@ -18,7 +18,7 @@ import ResetPasswordModal from './components/ResetPasswordModal';
 import ManageAccountsModal, { AccountItem } from './components/ManageAccountsModal';
 import { ALL_CATEGORIES, EXPENSE_PILLARS } from './lib/categories';
 import { exportTransactionsToXlsx } from './lib/exportSpreadsheet';
-import { FileSpreadsheet, Shield, Lock, FileUp } from 'lucide-react';
+import { FileSpreadsheet, Shield, Lock, FileUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SecuritySettingsModal, SecurityLockScreen } from './components/SecurityModal';
 import ImportStatementModal from './components/ImportStatementModal';
 import SharedGoalsView from './components/SharedGoalsView';
@@ -95,6 +95,10 @@ export default function Home() {
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+
+  // Período específico para Entradas e Saídas do painel principal
+  const [summaryPeriod, setSummaryPeriod] = useState<'all' | 'year' | 'month' | 'week' | 'day'>('all');
+  const [summaryPeriodOffset, setSummaryPeriodOffset] = useState<number>(0);
 
   // Caixinhas / Metas
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -452,6 +456,83 @@ export default function Home() {
 
   const currentBalance = totalIncome - totalExpense;
   const totalInGoals = goals.reduce((acc, g) => acc + Number(g.current_amount || 0), 0);
+
+  const periodSummary = useMemo(() => {
+    const now = new Date();
+    let label = 'Geral';
+
+    const matchesPeriod = (dateStr?: string) => {
+      if (summaryPeriod === 'all') return true;
+      const dateOnly = dateStr?.split('T')[0];
+      if (!dateOnly) return false;
+      const target = new Date(dateOnly + 'T00:00:00');
+      if (Number.isNaN(target.getTime())) return false;
+
+      if (summaryPeriod === 'year') {
+        const targetYear = now.getFullYear() + summaryPeriodOffset;
+        return target.getFullYear() === targetYear;
+      }
+
+      if (summaryPeriod === 'month') {
+        const ref = new Date(now.getFullYear(), now.getMonth() + summaryPeriodOffset, 1);
+        return target.getFullYear() === ref.getFullYear() && target.getMonth() === ref.getMonth();
+      }
+
+      if (summaryPeriod === 'week') {
+        const startOfWeek = new Date(now);
+        startOfWeek.setDate(now.getDate() - now.getDay() + summaryPeriodOffset * 7);
+        startOfWeek.setHours(0, 0, 0, 0);
+
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 6);
+        endOfWeek.setHours(23, 59, 59, 999);
+
+        return target >= startOfWeek && target <= endOfWeek;
+      }
+
+      if (summaryPeriod === 'day') {
+        const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() + summaryPeriodOffset);
+        return (
+          target.getFullYear() === ref.getFullYear() &&
+          target.getMonth() === ref.getMonth() &&
+          target.getDate() === ref.getDate()
+        );
+      }
+
+      return true;
+    };
+
+    if (summaryPeriod === 'year') {
+      const targetYear = now.getFullYear() + summaryPeriodOffset;
+      label = summaryPeriodOffset === 0 ? `Ano (${targetYear})` : `${targetYear}`;
+    } else if (summaryPeriod === 'month') {
+      const ref = new Date(now.getFullYear(), now.getMonth() + summaryPeriodOffset, 1);
+      const formatted = ref.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '');
+      label = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    } else if (summaryPeriod === 'week') {
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay() + summaryPeriodOffset * 7);
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      label = summaryPeriodOffset === 0 ? `Semana (${fmt(startOfWeek)} - ${fmt(endOfWeek)})` : `${fmt(startOfWeek)} - ${fmt(endOfWeek)}`;
+    } else if (summaryPeriod === 'day') {
+      const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() + summaryPeriodOffset);
+      if (summaryPeriodOffset === 0) label = 'Hoje';
+      else if (summaryPeriodOffset === -1) label = 'Ontem';
+      else label = ref.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    let income = 0;
+    let expense = 0;
+    transactions.forEach((t) => {
+      if (!matchesPeriod(t.date)) return;
+      if (t.type === 'income') income += Number(t.amount);
+      else if (t.type === 'expense') expense += Number(t.amount);
+    });
+
+    return { income, expense, label };
+  }, [transactions, summaryPeriod, summaryPeriodOffset]);
 
   const accountMap = useMemo(() => {
     const map = new Map<string, AccountItem>();
@@ -937,6 +1018,72 @@ export default function Home() {
                     </button>
                   </div>
 
+                  {/* Filtro de Período para Entradas e Saídas */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <span className="text-[11px] font-bold text-[var(--text-muted)]">
+                      Período de Entradas e Saídas
+                    </span>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center p-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
+                        {(
+                          [
+                            { id: 'all', label: 'Tudo' },
+                            { id: 'year', label: 'Ano' },
+                            { id: 'month', label: 'Mês' },
+                            { id: 'week', label: 'Semana' },
+                            { id: 'day', label: 'Dia' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              setSummaryPeriod(opt.id);
+                              setSummaryPeriodOffset(0);
+                            }}
+                            className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all ${
+                              summaryPeriod === opt.id
+                                ? 'bg-[var(--accent)] text-white shadow-sm'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {summaryPeriod !== 'all' && (
+                        <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
+                          <button
+                            type="button"
+                            onClick={() => setSummaryPeriodOffset((prev) => prev - 1)}
+                            className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card)] transition-colors"
+                            title="Período anterior"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSummaryPeriodOffset(0)}
+                            className="px-1.5 text-[10px] sm:text-[11px] font-bold text-[var(--text-main)] whitespace-nowrap"
+                            title="Voltar para o período atual"
+                          >
+                            {periodSummary.label}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSummaryPeriodOffset((prev) => prev + 1)}
+                            className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card)] transition-colors"
+                            title="Próximo período"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Cartões de Métricas */}
                   <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-1">
@@ -960,22 +1107,32 @@ export default function Home() {
                     </div>
 
                     <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-1">
-                      <span className="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-emerald-500 flex items-center gap-1">
-                        <AppleEmoji emoji="📈" size={12} />
-                        <span>Entradas</span>
-                      </span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-emerald-500 flex items-center gap-1">
+                          <AppleEmoji emoji="📈" size={12} />
+                          <span>Entradas</span>
+                        </span>
+                        <span className="text-[9px] font-semibold text-[var(--text-muted)] truncate max-w-[90px]" title={periodSummary.label}>
+                          {periodSummary.label}
+                        </span>
+                      </div>
                       <p className="text-lg sm:text-2xl font-black text-emerald-500">
-                        {isPrivateMode ? '••••••' : `+ ${formatMoney(totalIncome, 'R$ ')}`}
+                        {isPrivateMode ? '••••••' : `+ ${formatMoney(periodSummary.income, 'R$ ')}`}
                       </p>
                     </div>
 
                     <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-1">
-                      <span className="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-rose-500 flex items-center gap-1">
-                        <AppleEmoji emoji="📉" size={12} />
-                        <span>Saídas</span>
-                      </span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[9px] sm:text-[10px] font-bold tracking-wider uppercase text-rose-500 flex items-center gap-1">
+                          <AppleEmoji emoji="📉" size={12} />
+                          <span>Saídas</span>
+                        </span>
+                        <span className="text-[9px] font-semibold text-[var(--text-muted)] truncate max-w-[90px]" title={periodSummary.label}>
+                          {periodSummary.label}
+                        </span>
+                      </div>
                       <p className="text-lg sm:text-2xl font-black text-rose-500">
-                        {isPrivateMode ? '••••••' : `- ${formatMoney(totalExpense, 'R$ ')}`}
+                        {isPrivateMode ? '••••••' : `- ${formatMoney(periodSummary.expense, 'R$ ')}`}
                       </p>
                     </div>
                   </section>
